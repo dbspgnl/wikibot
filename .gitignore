@@ -1,0 +1,17 @@
+# Python environment
+venv/
+
+# Database files
+db/
+
+# Bytecode
+__pycache__/
+
+# Environment variables
+.env
+
+# Local model cache
+models/
+
+# Source data (if regenerated or too large)
+data/
