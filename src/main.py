@@ -66,9 +66,30 @@ def query_document():
     try:
         # 쿼리를 벡터로 변환
         query_vector = embedder.get_vector(query)
-        # DB에서 검색
+        # DB에서 검색 db.search 결과에 distances가 포함되어 있다고 가정할 때
         results = db.search(query_vector, n_results=n_results)
-        return jsonify({"status": "success", "results": results}), 200
+        # 가장 가까운 결과의 거리를 가져옵니다. (없을 수도 있으므로 안전하게 처리)
+        top_distance = None
+        if results and results['distances'] and results['distances'][0] and results['distances'][0][0] is not None:
+            top_distance = results['distances'][0][0]
+
+        # 유클리드 거리(L2)를 기준으로 한 임계값. 매우 유사한 질문이 ~20 정도이므로,
+        threshold = 100
+
+        # top_distance가 존재하고 임계값을 초과하면 "관련 정보를 찾지 못했습니다." 반환
+        if top_distance is not None and top_distance > threshold:
+            return jsonify({
+                "status": "success", 
+                "results": [], 
+                "message": "관련 정보를 찾지 못했습니다.",
+                "debug_distance": top_distance # 디버깅을 위해 거리 정보를 포함
+            }), 200
+        
+        # 임계값 이내의 결과가 있다면 반환
+        response_data = {"status": "success", "results": results}
+        if top_distance is not None:
+            response_data["debug_distance"] = top_distance # 디버깅을 위해 거리 정보를 포함
+        return jsonify(response_data), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

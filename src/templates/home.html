@@ -35,53 +35,133 @@
         </div>
     </div>
 
-    <script>
-        const API_BASE_URL = 'http://localhost:38080';
+        <script>
 
-        async function addDocument() {
-            const inputDocument = document.getElementById('documentInput').value;
-            const addResponseDiv = document.getElementById('addResponse');
-            addResponseDiv.textContent = '정보 추가 중...';
+            const API_BASE_URL = 'http://localhost:38080';
 
-            try {
-                const response = await fetch(`${API_BASE_URL}/add_document`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ document: inputDocument })
-                });
-                const data = await response.json();
-                addResponseDiv.textContent = JSON.stringify(data, null, 2);
-            } catch (error) {
-                addResponseDiv.textContent = `오류 발생: ${error}`;
-            }
-        }
+    
 
-        async function executeQuery() {
-            const query = document.getElementById('queryInput').value;
-            const queryResponseDiv = document.getElementById('queryResponse');
-            queryResponseDiv.textContent = '질문 처리 중...';
+            async function addDocument() {
 
-            try {
-                const response = await fetch(`${API_BASE_URL}/query`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ query: query, n_results: 1 })
-                });
-                const data = await response.json();
-                // ChromaDB 응답에서 documents 필드만 추출하여 보여줌
-                if (data.status === 'success' && data.results && data.results.documents && data.results.documents.length > 0) {
-                    queryResponseDiv.textContent = `답변 후보: ${data.results.documents[0][0]}`;
-                } else {
-                    queryResponseDiv.textContent = JSON.stringify(data, null, 2);
+                const inputDocument = document.getElementById('documentInput').value;
+
+                const addResponseDiv = document.getElementById('addResponse');
+
+                addResponseDiv.textContent = '정보 추가 중...';
+
+    
+
+                try {
+
+                    const response = await fetch(`${API_BASE_URL}/add_document`, {
+
+                        method: 'POST',
+
+                        headers: {
+
+                            'Content-Type': 'application/json'
+
+                        },
+
+                        body: JSON.stringify({ document: inputDocument })
+
+                    });
+
+                    const data = await response.json();
+
+                    addResponseDiv.textContent = JSON.stringify(data, null, 2);
+
+                } catch (error) {
+
+                    addResponseDiv.textContent = `오류 발생: ${error}`;
+
                 }
-            } catch (error) {
-                queryResponseDiv.textContent = `오류 발생: ${error}`;
+
             }
-        }
-    </script>
+
+    
+
+            async function executeQuery() {
+
+                const query = document.getElementById('queryInput').value;
+
+                const queryResponseDiv = document.getElementById('queryResponse');
+
+                queryResponseDiv.textContent = '질문 처리 중...';
+
+    
+
+                try {
+
+                    const response = await fetch(`${API_BASE_URL}/query`, {
+
+                        method: 'POST',
+
+                        headers: {
+
+                            'Content-Type': 'application/json'
+
+                        },
+
+                        body: JSON.stringify({ query: query, n_results: 1 })
+
+                    });
+
+                    const data = await response.json();
+
+                    let displayMessage = ''; // Message to show on the page
+                    let logAnswer = '';      // Message for the console log (might be slightly different from displayMessage)
+
+                    if (data.status === 'success') {
+                        if (data.message) {
+                            displayMessage = data.message;
+                            logAnswer = data.message;
+                        } else if (data.results && data.results.documents && data.results.documents.length > 0) {
+                            displayMessage = `답변 후보: ${data.results.documents[0][0]}`;
+                            logAnswer = data.results.documents[0][0]; // Just the document for cleaner log
+                        } else {
+                            displayMessage = JSON.stringify(data, null, 2);
+                            logAnswer = JSON.stringify(data, null, 2);
+                        }
+                    } else {
+                        displayMessage = `API 오류: ${data.message || JSON.stringify(data, null, 2)}`;
+                        logAnswer = `API 오류: ${data.message || JSON.stringify(data, null, 2)}`;
+                    }
+
+                    // Log the comprehensive information to the browser console
+                    let consoleLogOutput = `질문: ${query}\n`;
+                    if (data.debug_distance !== undefined && data.debug_distance !== null) {
+                        consoleLogOutput += `거리: ${data.debug_distance}\n`;
+                    }
+                    consoleLogOutput += `답변: ${logAnswer}`;
+                    console.log(consoleLogOutput);
+
+                    // Update the div on the page
+                    queryResponseDiv.textContent = displayMessage;
+
+                } catch (error) {
+                    queryResponseDiv.textContent = `오류 발생: ${error}`;
+                    console.error(`오류 발생: ${error}`); // Also log errors to console
+                }
+
+            }
+
+    
+
+            // Add event listener for Enter key on queryInput
+
+            document.getElementById('queryInput').addEventListener('keydown', function(event) {
+
+                if (event.key === 'Enter' && !event.shiftKey) {
+
+                    event.preventDefault(); // Prevent new line
+
+                    executeQuery();
+
+                }
+
+            });
+
+        </script>
 </body>
 </html>
